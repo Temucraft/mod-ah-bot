@@ -348,3 +348,29 @@ AuctionHouseBot.DisableTGsAboveReqSkillRank = 0
 ###############################################################################
 
 AuctionHouseBot.SellerWhiteList = ""
+
+###############################################################################
+# TEMUCRAFT: VANILLA ONLY
+#
+#    AuctionHouseBot.VanillaOnly
+#        Sell only Vanilla (1.12) items: no TBC or WotLK items.
+#        Skips items with an entry above 24283, TBC/WotLK items with lower
+#        entries (list in src/AuctionHouseBotVanillaItems.h, made by
+#        tools/gen_vanilla_items.py), glyphs and socket gems, and the caps below.
+#        Also applies when SellerWhiteList is used.
+#    Default 1 (on)
+#
+#    AuctionHouseBot.VanillaOnly.MaxRequiredLevel
+#        Skip items that need a higher level than this (0 = no cap)
+#    Default 60
+#
+#    AuctionHouseBot.VanillaOnly.MaxItemLevel
+#        Skip gear above this item level (Naxxramas 40 tops out at 92).
+#        Trade goods are not checked against it. (0 = no cap)
+#    Default 92
+#
+###############################################################################
+
+AuctionHouseBot.VanillaOnly = 1
+AuctionHouseBot.VanillaOnly.MaxRequiredLevel = 60
+AuctionHouseBot.VanillaOnly.MaxItemLevel = 92

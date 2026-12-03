@@ -155,6 +155,7 @@ private:
     void   InitializeFromSql(std::set<uint32> botsIds);
 
     std::set<uint32> getCommaSeparatedIntegers(std::string text);
+    bool IsVanillaItem(ItemTemplate const& proto) const;
 
     void DecItemCounts(uint32 ahbotItemType);
     void IncItemCounts(uint32 ahbotItemType);
@@ -257,6 +258,14 @@ public:
 
     uint32 DisableTGsBelowReqSkillRank;
     uint32 DisableTGsAboveReqSkillRank;
+
+    //
+    // Temucraft: Vanilla only (no TBC/WotLK items)
+    //
+
+    bool   VanillaOnly;
+    uint32 VanillaOnlyMaxRequiredLevel;
+    uint32 VanillaOnlyMaxItemLevel;
 
     //
     // Items validity for selling purposes

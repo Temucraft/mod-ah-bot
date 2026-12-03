@@ -18,6 +18,7 @@
  */
 
 #include "AuctionHouseMgr.h"
+#include "AuctionHouseBotVanillaItems.h"
 #include "Common.h"
 #include "Config.h"
 #include "DatabaseEnv.h"
@@ -27,6 +28,9 @@
 #include "ObjectMgr.h"
 #include "QueryResult.h"
 #include "WorldSession.h"
+
+#include <algorithm>
+#include <iterator>
 
 #include "AuctionHouseBotCommon.h"
 #include "AuctionHouseBotConfig.h"
@@ -256,6 +260,10 @@ AHBConfig::AHBConfig(uint32 ahid, AHBConfig* conf)
     DisableItemsAboveReqSkillRank  = conf->DisableItemsAboveReqSkillRank;
     DisableTGsBelowReqSkillRank    = conf->DisableTGsBelowReqSkillRank;
     DisableTGsAboveReqSkillRank    = conf->DisableTGsAboveReqSkillRank;
+
+    VanillaOnly                    = conf->VanillaOnly;
+    VanillaOnlyMaxRequiredLevel    = conf->VanillaOnlyMaxRequiredLevel;
+    VanillaOnlyMaxItemLevel        = conf->VanillaOnlyMaxItemLevel;
 
     //
     // Copy the sets
@@ -569,6 +577,10 @@ void AHBConfig::Reset()
     DisableItemsAboveReqSkillRank  = false;
     DisableTGsBelowReqSkillRank    = false;
     DisableTGsAboveReqSkillRank    = false;
+
+    VanillaOnly                    = true;
+    VanillaOnlyMaxRequiredLevel    = 60;
+    VanillaOnlyMaxItemLevel        = 92;
 
     //
     // Sets
@@ -2158,6 +2170,14 @@ void AHBConfig::InitializeFromFile()
     DisableTGsAboveReqSkillRank    = sConfigMgr->GetOption<uint32>("AuctionHouseBot.DisableTGsAboveReqSkillRank", 0);
 
     //
+    // Temucraft: Vanilla only
+    //
+
+    VanillaOnly                    = sConfigMgr->GetOption<bool>  ("AuctionHouseBot.VanillaOnly"                   , true);
+    VanillaOnlyMaxRequiredLevel    = sConfigMgr->GetOption<uint32>("AuctionHouseBot.VanillaOnly.MaxRequiredLevel"  , 60);
+    VanillaOnlyMaxItemLevel        = sConfigMgr->GetOption<uint32>("AuctionHouseBot.VanillaOnly.MaxItemLevel"      , 92);
+
+    //
     // Whitelists
     //
 
@@ -2723,6 +2743,21 @@ void AHBConfig::InitializeBins()
             {
                 continue;
             }
+        }
+
+        //
+        // Temucraft: Vanilla only. Skips items above the Vanilla entry range, TBC/WotLK items with
+        // low entries (generated list), items above the required level cap and gear above the item level cap
+        //
+
+        if (VanillaOnly && !IsVanillaItem(itr->second))
+        {
+            if (DebugOutFilters)
+            {
+                LOG_ERROR("module", "AuctionHouseBot: Item {} disabled (not Vanilla)", itr->second.ItemId);
+            }
+
+            continue;
         }
 
         //
@@ -3383,6 +3418,38 @@ void AHBConfig::InitializeBins()
     LOG_INFO("module", "AHBot: loaded {} purple items"      , uint32(PurpleItemsBin.size()));
     LOG_INFO("module", "AHBot: loaded {} orange items"      , uint32(OrangeItemsBin.size()));
     LOG_INFO("module", "AHBot: loaded {} yellow items"      , uint32(YellowItemsBin.size()));
+}
+
+bool AHBConfig::IsVanillaItem(ItemTemplate const& proto) const
+{
+    if (proto.ItemId > AHB_VANILLA_MAX_ENTRY)
+    {
+        return false;
+    }
+
+    if (std::binary_search(std::begin(AHB_NON_VANILLA_LOW_ITEMS), std::end(AHB_NON_VANILLA_LOW_ITEMS), proto.ItemId))
+    {
+        return false;
+    }
+
+    if (VanillaOnlyMaxRequiredLevel && proto.RequiredLevel > VanillaOnlyMaxRequiredLevel)
+    {
+        return false;
+    }
+
+    // Trade goods keep their own item levels (up to 60-ish in Vanilla); the cap is for gear
+    if (VanillaOnlyMaxItemLevel && proto.Class != ITEM_CLASS_TRADE_GOODS && proto.ItemLevel > VanillaOnlyMaxItemLevel)
+    {
+        return false;
+    }
+
+    // No glyphs (Inscription is WotLK) and no socket gems (TBC)
+    if (proto.Class == ITEM_CLASS_GLYPH || proto.Class == ITEM_CLASS_GEM)
+    {
+        return false;
+    }
+
+    return true;
 }
 
 std::set<uint32> AHBConfig::getCommaSeparatedIntegers(std::string text)
